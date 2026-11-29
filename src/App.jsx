@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import './App.css';
 import { EJES } from './data/ejercicios.js';
+import { useAuth } from './context/AuthContext.jsx';
 import { obtenerEjercicios, registrarIntento } from './services/api.js';
 import Inicio from './components/Inicio.jsx';
+import Login from './components/Login.jsx';
+import PanelDocente from './components/PanelDocente.jsx';
 import Practica from './components/Practica.jsx';
 import Resumen from './components/Resumen.jsx';
-import PanelDocente from './components/PanelDocente.jsx';
 
 const CLAVE_PROGRESO = 'oh-simce-progreso';
 const PREGUNTAS_MIXTA = 6;
@@ -22,7 +24,7 @@ function guardarProgreso(progreso) {
   try {
     localStorage.setItem(CLAVE_PROGRESO, JSON.stringify(progreso));
   } catch {
-    // Sin almacenamiento (modo privado): el progreso dura solo esta visita.
+    // Sin almacenamiento (modo privado)
   }
 }
 
@@ -54,15 +56,19 @@ function crearSesion(ejeId, ejerciciosDisponibles) {
 }
 
 function App() {
-  const esRutaDocenteInicial =
-    typeof window !== 'undefined' && window.location.pathname.startsWith('/docente');
+  const { sesion: sesionUsuario, verificando, estaAutenticado, esDocente, cerrarSesion } = useAuth();
 
-  const [pantalla, setPantalla] = useState(esRutaDocenteInicial ? 'docente' : 'inicio');
+  const rutaInicial =
+    typeof window !== 'undefined' && window.location.pathname.startsWith('/docente')
+      ? 'docente'
+      : 'inicio';
+
+  const [pantalla, setPantalla] = useState(rutaInicial);
   const [ejercicios, setEjercicios] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [errorCarga, setErrorCarga] = useState(null);
 
-  const [sesion, setSesion] = useState(null);
+  const [sesionPractica, setSesionPractica] = useState(null);
   const [resultados, setResultados] = useState([]);
   const [dominados, setDominados] = useState(leerProgreso);
 
@@ -94,7 +100,7 @@ function App() {
   function empezar(ejeId) {
     const nuevaSesion = crearSesion(ejeId, ejercicios);
     if (nuevaSesion.ejercicios.length === 0) return;
-    setSesion(nuevaSesion);
+    setSesionPractica(nuevaSesion);
     irA('practica', '/');
   }
 
@@ -116,7 +122,77 @@ function App() {
     irA('resumen', '/');
   }
 
+  if (verificando) {
+    return (
+      <main className="pagina inicio">
+        <p>Verificando sesión...</p>
+      </main>
+    );
+  }
+
+  // Pantalla explícita de Login
+  if (pantalla === 'login') {
+    return (
+      <Login
+        onExito={(nuevaSesion) => {
+          if (nuevaSesion.rol === 'ROLE_DOCENTE') {
+            irA('docente', '/docente');
+          } else {
+            irA('inicio', '/');
+          }
+        }}
+        onVolver={() => irA('inicio', '/')}
+      />
+    );
+  }
+
+  // Ruta protegida: Panel Docente (/docente)
   if (pantalla === 'docente') {
+    if (!estaAutenticado) {
+      return (
+        <Login
+          onExito={(nuevaSesion) => {
+            if (nuevaSesion.rol === 'ROLE_DOCENTE') {
+              irA('docente', '/docente');
+            } else {
+              irA('inicio', '/');
+            }
+          }}
+          onVolver={() => irA('inicio', '/')}
+        />
+      );
+    }
+
+    if (!esDocente) {
+      return (
+        <main className="pagina inicio">
+          <div className="panel panel--revisar">
+            <h1>Acceso denegado (403)</h1>
+            <p>
+              Iniciaste sesión como <strong>{sesionUsuario?.nombre}</strong> ({sesionUsuario?.rol}).
+              Solo los usuarios con rol <strong>Docente</strong> pueden administrar preguntas o ver
+              estadísticas.
+            </p>
+            <div className="resumen__acciones" style={{ marginTop: '1rem' }}>
+              <button type="button" className="boton boton--principal" onClick={() => irA('inicio', '/')}>
+                Ir a práctica de estudiante
+              </button>
+              <button
+                type="button"
+                className="boton boton--suave"
+                onClick={() => {
+                  cerrarSesion();
+                  irA('login', '/');
+                }}
+              >
+                Cambiar de cuenta
+              </button>
+            </div>
+          </div>
+        </main>
+      );
+    }
+
     return (
       <PanelDocente
         ejercicios={ejercicios}
@@ -149,7 +225,7 @@ function App() {
   if (pantalla === 'practica') {
     return (
       <Practica
-        sesion={sesion}
+        sesion={sesionPractica}
         onTerminar={terminar}
         onSalir={() => irA('inicio', '/')}
       />
@@ -159,10 +235,10 @@ function App() {
   if (pantalla === 'resumen') {
     return (
       <Resumen
-        sesion={sesion}
+        sesion={sesionPractica}
         ejercicios={ejercicios}
         resultados={resultados}
-        onRepetir={() => empezar(sesion.ejeId)}
+        onRepetir={() => empezar(sesionPractica.ejeId)}
         onInicio={() => irA('inicio', '/')}
       />
     );
@@ -175,6 +251,7 @@ function App() {
       onElegirEje={empezar}
       onPracticaMixta={() => empezar(null)}
       onIrDocente={() => irA('docente', '/docente')}
+      onIrLogin={() => irA('login', '/')}
     />
   );
 }

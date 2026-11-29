@@ -866,3 +866,43 @@
 .stats-celda-tasa {
   min-width: 100px;
 }
+
+/* ---------- Pantalla Login ---------- */
+.login-pagina {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 80vh;
+}
+
+.login-caja {
+  width: 100%;
+  max-width: 440px;
+  background: var(--papel, #fff);
+  border: 1px solid rgba(0, 0, 0, 0.14);
+  border-radius: 14px;
+  padding: 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-top: 0.5rem;
+}
+
+.login-atajos {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px dashed rgba(0, 0, 0, 0.15);
+  font-size: 0.9rem;
+}
+
+.login-atajos__botones {
+  display: flex;
+  gap: 1rem;
+  margin-top: 0.25rem;
+}

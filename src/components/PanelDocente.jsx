@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { EJES } from '../data/ejercicios.js';
+import { useAuth } from '../context/AuthContext.jsx';
 import {
   actualizarEjercicio,
   crearEjercicio,
@@ -20,6 +21,8 @@ export default function PanelDocente({ ejercicios, onRecargar, onVolverInicio })
   const [errorStats, setErrorStats] = useState(null);
   const [ordenStats, setOrdenStats] = useState('intentos'); // 'intentos' | 'menor-exito' | 'errores'
 
+  const { sesion, cerrarSesion } = useAuth();
+  
   const cargarEstadisticas = useCallback(async () => {
     setCargandoStats(true);
     setErrorStats(null);
@@ -104,10 +107,27 @@ export default function PanelDocente({ ejercicios, onRecargar, onVolverInicio })
             OH Simce <span>Panel Docente</span>
           </p>
           <h1>Gestión de ensayo SIMCE 4° básico</h1>
+          {sesion && (
+            <p style={{ fontSize: '0.9rem', opacity: 0.8 }}>
+              Sesión activa: <strong>{sesion.nombre}</strong> ({sesion.username})
+            </p>
+          )}
         </div>
-        <button type="button" className="boton boton--suave" onClick={onVolverInicio}>
-          Ver como estudiante
-        </button>
+        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+          <button type="button" className="boton boton--suave" onClick={onVolverInicio}>
+            Ver como estudiante
+          </button>
+          <button
+            type="button"
+            className="boton boton--peligro"
+            onClick={() => {
+              cerrarSesion();
+              onVolverInicio();
+            }}
+          >
+            Cerrar sesión
+          </button>
+        </div>
       </header>
 
       <nav className="docente__tabs" aria-label="Secciones del panel docente">
